@@ -70,8 +70,6 @@ public class SimpleIocTestCreationTimeTest{
         TestClassForCreationTime.reset()
         @Expect(TestClassForCreationTime.instancesCreated(),0)
 
-        var classType: ClassTypeInfo = (TypeInfo.of<TestClassForCreationTime>() as ClassTypeInfo).getOrThrow()
-        var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
         SimpleIoc.default.register<TestClassForCreationTime>()
         @Expect(TestClassForCreationTime.instancesCreated(),0)
 

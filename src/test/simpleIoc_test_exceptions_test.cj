@@ -14,7 +14,6 @@ public class SimpleIocTestExceptionsTest{
         // OK
         var excption1 = Exception()
         var excption2 = excption1
-        var excption3 = excption1
 
         if (!SimpleIoc.default.isRegistered<TestViewModelForExceptions>()) {
             SimpleIoc.default.register<TestViewModelForExceptions>()
@@ -43,7 +42,7 @@ public class SimpleIocTestExceptionsTest{
 }
 
 public class TestViewModelForExceptions{
-    public testViewModelForExceptions(){
+    public TestViewModelForExceptions(){
         throw Exception("This is a test exception")
     }
 }

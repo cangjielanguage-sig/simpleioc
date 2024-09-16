@@ -27,7 +27,6 @@ public class SimpleIocTestContainsTest{
         SimpleIoc.default.reset()
 
         let key1:String = "my key"
-        var instacne = TestClass1()
 
         var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
         var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
@@ -59,7 +58,6 @@ public class SimpleIocTestContainsTest{
 
         let key1:String = "my key"
         let key2:String = "my key2"
-        var instacne = TestClass1()
 
         var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
         var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]

@@ -478,7 +478,7 @@ public class SimpleIoc{
     private func makeInstance(myfactory: ConstructorInfo): Object{
         var instance = Object()
         var parameterInfos = myfactory.parameters
-        var parameters: Array<Any> = Array<Any>(parameterInfos.size, item:Object())
+        var parameters: Array<Any> = Array<Any>(parameterInfos.size, repeat:Object())
 
         if (parameterInfos.size == 0) {
             var _emptyArguments = Array<Any>()
@@ -548,7 +548,6 @@ public class SimpleIoc{
     // 获取所有注册的 TService 类型的实例
     public func getAllInstances<TService>(): ArrayList<TService>{
 
-        var serviceType = TypeInfo.of<TService>()
         var tempArrayList: ArrayList<Object> = getAllInstances(TypeInfo.of<TService>())
         var myArrayList: ArrayList<TService> = ArrayList<TService>()
 

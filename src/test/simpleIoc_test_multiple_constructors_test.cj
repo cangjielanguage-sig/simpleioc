@@ -12,7 +12,6 @@ public class SimpleIocTestMultipleOrPrivateConstructorsTest{
     @TestCase
     public func testBuildWithMultipleConstructors(){
         // OK
-        var property = TestClass1()
         SimpleIoc.default.reset()
 
         var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
