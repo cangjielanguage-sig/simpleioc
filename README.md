@@ -5,11 +5,8 @@
 
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/release-v1.0.3-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v0.55.3-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjcov-100.0%25-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/state-孵化-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/domain-HOS/Cloud-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/release-v1.0.4-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v0.53.13-brightgreen" style="display: inline-block;" />
 </p>
 
 ## <img alt="" src="doc/readme_image/readme-icon-introduction.png" style="display: inline-block;" width=3%/> 1 介绍
@@ -18,12 +15,6 @@
 
 1. simpleioc是一款基于反射的依赖注入容器。IOC容器允许注册类型和创建实例，而不必直接在代码中创建对象实例，这有助于降低代码间的耦合度，提高代码的模块化和可测试性。
 2. 本项目迁移自[mvvmlight](https://github.com/lbugnion/mvvmlight)
-
-
-
-### 1.2 项目计划
-
-1. 会对一些可能存在的BUG进行不定期修复
 
 ## <img alt="" src="doc/readme_image/readme-icon-framework.png" style="display: inline-block;" width=3%/> 2 架构
 

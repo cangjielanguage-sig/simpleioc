@@ -1,7 +1,7 @@
 [dependencies]
 
 [package]
-  cjc-version = "0.53.4"
+  cjc-version = "0.53.13"
   compile-option = ""
   description = "nothing here"
   link-option = ""
@@ -9,5 +9,5 @@
   output-type = "static"
   src-dir = ""
   target-dir = ""
-  version = "1.0.2"
+  version = "1.0.4"
   package-configuration = {}

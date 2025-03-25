@@ -7,11 +7,11 @@ import std.format.*
 
 // 要设置为主构函数，就加上注解：@Principal
 @Annotation
-public class Principal{
+public class Principal {
     const Principal() {}
 }
 
-public class SimpleIoc{
+public class SimpleIoc {
     // 用于存储类型与其构造函数的映射。是默认的构造函数。
     private let _constructorInfos = HashMap<TypeInfo, ConstructorInfo>()
 
@@ -19,39 +19,41 @@ public class SimpleIoc{
     private let _factories = HashMap<TypeInfo, HashMap<String, ConstructorInfo>>()
 
     // 用于存储类型、名称和对象实例。用于缓存创建的对象实例。
-    private let _instancesRegistry = HashMap<TypeInfo, HashMap<String,Object>>()
+    private let _instancesRegistry = HashMap<TypeInfo, HashMap<String, Object>>()
 
     // 用于存储接口类型与其实现类的映射。用于实现接口到实现类的自动解析。
     private let _interfaceToClassMap = HashMap<TypeInfo, TypeInfo>()
 
     // 初始化为一个随机生成的GUID字符串。用于默认情况下的键值。
-    private let _defaultKey = { random:Random =>"${random.next(32).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(48).format("x")}" }(Random())
-    
+    private let _defaultKey = {
+        random: Random => "${random.next(32).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(48).format("x")}"
+    }(Random())
+
     // 一个静态的私有 SimpleIoc 类型的字段，用于存储 SimpleIoc 类的默认实例。
     private static let _default: SimpleIoc = SimpleIoc()
 
-    private init(){}
+    private init() {}
 
-    public static prop default: SimpleIoc{
-        get(){
+    public static prop default: SimpleIoc {
+        get() {
             _default
         }
     }
 
-    public func containsCreated<TClass>(): Bool{
+    public func containsCreated<TClass>(): Bool {
         return containsCreated<TClass>("")
     }
 
     // 这个方法的目的是检查一个注册表（_instancesRegistry）中是否包含特定类型 T 的实例
-    public func containsCreated<TClass>(key: String): Bool{
-        var classType = TypeInfo.of<TClass>()
+    public func containsCreated<TClass>(key: String): Bool {
+        let classType = TypeInfo.of<TClass>()
 
-        if(! _instancesRegistry.contains(classType)){
+        if (!_instancesRegistry.contains(classType)) {
             return false
         }
 
         // 检查传入的 key 参数是否为空。如果是，那么接下来的检查将不基于 key，而是检查 TClass 类型是否有任何实例被注册。
-        if(key.isEmpty()){
+        if (key.isEmpty()) {
             return _instancesRegistry[classType].size > 0
         }
 
@@ -59,59 +61,74 @@ public class SimpleIoc{
         return _instancesRegistry[classType].contains(key)
     }
 
-    public func isRegistered<TClass>(): Bool{
-        var classType = TypeInfo.of<TClass>()
+    public func isRegistered<TClass>(): Bool {
+        let classType = TypeInfo.of<TClass>()
         return _interfaceToClassMap.contains(classType)
     }
 
-    public func isRegistered<TClass>(key: String): Bool{
-        var classType = TypeInfo.of<TClass>()
-        if(!_interfaceToClassMap.contains(classType) || !_factories.contains(classType)){
+    public func isRegistered<TClass>(key: String): Bool {
+        let classType = TypeInfo.of<TClass>()
+        if (!_interfaceToClassMap.contains(classType) || !_factories.contains(classType)) {
             return false
         }
         return _factories[classType].contains(key)
     }
 
-    public func registerDerived<TInterface, TClass>():Unit where TClass <: TInterface{
+    public func registerDerived<TInterface, TClass>(): Unit {
         registerDerived<TInterface, TClass>(false)
     }
 
     // 用与同时有接口和类的注册
-    public func registerDerived<TInterface, TClass>(createInstanceImmediately: Bool):Unit where TClass <: TInterface{
+    public func registerDerived<TInterface, TClass>(createInstanceImmediately: Bool): Unit {
+        let interfaceType = TypeInfo.of<TInterface>()
+        let classType = TypeInfo.of<TClass>()
 
-        var interfaceType = TypeInfo.of<TInterface>()
-        var classType = TypeInfo.of<TClass>()
+        if (!classType.isSubtypeOf(interfaceType)) {
+            if (let Some(value) <- (interfaceType as InterfaceTypeInfo)) {
+                var found = false
+                for (`interface` in classType.superInterfaces) {
+                    if (`interface`.qualifiedName == value.qualifiedName) {
+                        found = true
+                        break
+                    }
+                }
+                if (!found) {
+                    throw Exception("TClass must implement TInterface")
+                }
+            } else {
+                throw Exception("TClass must implement TInterface")
+            }
+        }
 
         if (_interfaceToClassMap.contains(interfaceType)) {
             if (_interfaceToClassMap[interfaceType] != classType) {
                 throw Exception("Wrong TInterface/TClass")
-            }            
-        }else {
+            }
+        } else {
             _interfaceToClassMap.put(interfaceType, classType)
             _constructorInfos.put(classType, GetConstructorInfo(classType))
         }
 
-        var factory = getFactory(classType)
+        let factory = getFactory(classType)
         Doregister(classType, factory, _defaultKey)
 
-        if (createInstanceImmediately)
-        {
+        if (createInstanceImmediately) {
             getInstance<TInterface>();
         }
     }
 
-    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo):Unit where TClass <: TInterface{
+    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo): Unit {
         registerDerived<TInterface, TClass>(factory, false)
     }
 
     // 用于指定构造函数的注册
-    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo, createInstanceImmediately: Bool):Unit where TClass <: TInterface{
+    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo, createInstanceImmediately: Bool): Unit {
         if (factory.toString().isEmpty()) {
             throw Exception("Missing parameter: factory")
         }
 
-        var interfaceType = TypeInfo.of<TInterface>()
-        var classType = TypeInfo.of<TClass>()
+        let interfaceType = TypeInfo.of<TInterface>()
+        let classType = TypeInfo.of<TClass>()
 
         if (_factories.contains(classType) && _factories[classType].contains(_defaultKey)) {
             throw Exception("There is already a factory registered")
@@ -120,31 +137,31 @@ public class SimpleIoc{
         if (_interfaceToClassMap.contains(interfaceType)) {
             if (_interfaceToClassMap[interfaceType] != classType) {
                 throw Exception("Wrong TInterface/TClass")
-            }            
-        }else {
+            }
+        } else {
             _interfaceToClassMap.put(interfaceType, classType)
         }
 
         Doregister(classType, factory, _defaultKey)
 
-        if (createInstanceImmediately)
-        {
+        if (createInstanceImmediately) {
             getInstance<TInterface>();
         }
     }
 
-    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo, key: String) where TClass <: TInterface{
+    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo, key: String) {
         registerDerived<TInterface, TClass>(factory, key, false)
     }
 
     // 用于指定构造函数和key的注册
-    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo, key: String, createInstanceImmediately: Bool):Unit where TClass <: TInterface{
+    public func registerDerived<TInterface, TClass>(factory: ConstructorInfo, key: String,
+        createInstanceImmediately: Bool): Unit {
         if (factory.toString().isEmpty()) {
             throw Exception("Missing parameter: factory")
         }
 
-        var interfaceType = TypeInfo.of<TInterface>()
-        var classType = TypeInfo.of<TClass>()
+        let interfaceType = TypeInfo.of<TInterface>()
+        let classType = TypeInfo.of<TClass>()
 
         if (_factories.contains(classType) && _factories[classType].contains(key)) {
             throw Exception("There is already a factory registered with key: ${key}")
@@ -153,27 +170,25 @@ public class SimpleIoc{
         if (_interfaceToClassMap.contains(interfaceType)) {
             if (_interfaceToClassMap[interfaceType] != classType) {
                 throw Exception("Wrong TInterface/TClass")
-            }            
-        }else {
+            }
+        } else {
             _interfaceToClassMap.put(interfaceType, classType)
         }
 
         Doregister(classType, factory, key)
 
-        if (createInstanceImmediately)
-        {
+        if (createInstanceImmediately) {
             getInstance<TInterface>(key);
         }
     }
 
-    public func register<TClass>():Unit where TClass <: Object{
+    public func register<TClass>(): Unit where TClass <: Object {
         register<TClass>(false)
     }
 
     // 用于只有类的注册
-    public func register<TClass>(createInstanceImmediately: Bool):Unit where TClass <: Object{
-
-        var classType = TypeInfo.of<TClass>()
+    public func register<TClass>(createInstanceImmediately: Bool): Unit where TClass <: Object {
+        let classType = TypeInfo.of<TClass>()
 
         if ((classType as ClassTypeInfo).getOrThrow().isAbstract()) {
             throw Exception("An interface cannot be registered alone")
@@ -192,27 +207,25 @@ public class SimpleIoc{
 
         _constructorInfos.put(classType, GetConstructorInfo(classType))
 
-        var factory = getFactory(classType)
+        let factory = getFactory(classType)
         Doregister(classType, factory, _defaultKey)
 
-        if (createInstanceImmediately)
-        {
+        if (createInstanceImmediately) {
             getInstance<TClass>();
         }
-
     }
 
-    public func register<TClass>(factory: ConstructorInfo):Unit where TClass <: Object{
+    public func register<TClass>(factory: ConstructorInfo): Unit where TClass <: Object {
         register<TClass>(factory, false)
     }
 
     // 用于指定构造函数的注册
-    public func register<TClass>(factory: ConstructorInfo, createInstanceImmediately: Bool):Unit where TClass <: Object{
+    public func register<TClass>(factory: ConstructorInfo, createInstanceImmediately: Bool): Unit where TClass <: Object {
         if (factory.toString().isEmpty()) {
             throw Exception("Missing parameter: factory")
         }
 
-        var classType = TypeInfo.of<TClass>()
+        let classType = TypeInfo.of<TClass>()
 
         if (_factories.contains(classType) && _factories[classType].contains(_defaultKey)) {
             throw Exception("There is already a factory registered")
@@ -224,23 +237,22 @@ public class SimpleIoc{
 
         Doregister(classType, factory, _defaultKey)
 
-        if (createInstanceImmediately)
-        {
+        if (createInstanceImmediately) {
             getInstance<TClass>();
         }
     }
 
-    public func register<TClass>(factory: ConstructorInfo, key: String) where TClass <: Object{
+    public func register<TClass>(factory: ConstructorInfo, key: String) where TClass <: Object {
         register<TClass>(factory, key, false)
     }
 
     // 用于指定构造函数和key的注册
-    public func register<TClass>(factory: ConstructorInfo, key: String, createInstanceImmediately: Bool):Unit where TClass <: Object{
+    public func register<TClass>(factory: ConstructorInfo, key: String, createInstanceImmediately: Bool): Unit where TClass <: Object {
         if (factory.toString().isEmpty()) {
             throw Exception("Missing parameter: factory")
         }
 
-        var classType = TypeInfo.of<TClass>()
+        let classType = TypeInfo.of<TClass>()
 
         if (_factories.contains(classType) && _factories[classType].contains(key)) {
             throw Exception("There is already a factory registered with key: ${key}")
@@ -252,25 +264,23 @@ public class SimpleIoc{
 
         Doregister(classType, factory, key)
 
-        if (createInstanceImmediately)
-        {
+        if (createInstanceImmediately) {
             getInstance<TClass>(key);
         }
     }
 
     // 用于从SimpleIoc容器中注销一个类型
-    public func unregister<TClass>(): Unit{
+    public func unregister<TClass>(): Unit {
+        let serviceType = TypeInfo.of<TClass>()
+        let resolveTo: TypeInfo
 
-        var serviceType = TypeInfo.of<TClass>()
-        var resolveTo: TypeInfo
-
-        if(_interfaceToClassMap.contains(serviceType)){
+        if (_interfaceToClassMap.contains(serviceType)) {
             if (_interfaceToClassMap[serviceType].name != serviceType.name) {
                 resolveTo = serviceType
-            }else {
+            } else {
                 resolveTo = _interfaceToClassMap[serviceType]
             }
-        }else{
+        } else {
             resolveTo = serviceType
         }
 
@@ -280,7 +290,7 @@ public class SimpleIoc{
         if (_interfaceToClassMap.contains(serviceType)) {
             _interfaceToClassMap.remove(serviceType)
         }
-        if(_factories.contains(serviceType)){
+        if (_factories.contains(serviceType)) {
             _factories.remove(serviceType)
         }
         if (_constructorInfos.contains(resolveTo)) {
@@ -289,41 +299,39 @@ public class SimpleIoc{
     }
 
     // 从容器中移除特定的实例
-    public func unregister<TClass>(instance: TClass){
-
-        var classType = TypeInfo.of<TClass>()
+    public func unregister<TClass>(instance: TClass) {
+        let classType = TypeInfo.of<TClass>()
 
         if (_instancesRegistry.contains(classType)) {
-            var keys: ArrayList<String> = ArrayList<String>()
+            let keys: ArrayList<String> = ArrayList<String>()
 
-            for((key,value) in _instancesRegistry[classType]){
+            for ((key, value) in _instancesRegistry[classType]) {
                 if (refEq(value, (instance as Object).getOrThrow())) {
                     keys.append(key)
                 }
             }
 
-            for(index in 0..keys.size){
-                var key = keys[index]
+            for (index in 0..keys.size) {
+                let key = keys[index]
                 _instancesRegistry[classType].remove(key)
             }
         }
     }
 
     // 用于从SimpleIoc容器中注销特定类型和键的注册
-    public func unregister<TClass>(key: String){
+    public func unregister<TClass>(key: String) {
+        let classType = TypeInfo.of<TClass>()
 
-        var classType = TypeInfo.of<TClass>()
-
-        if(_instancesRegistry. contains(classType)){
-            var keys: ArrayList<String> = ArrayList<String>()
-            for((mykey,value) in _instancesRegistry[classType]){
+        if (_instancesRegistry.contains(classType)) {
+            let keys: ArrayList<String> = ArrayList<String>()
+            for ((mykey, value) in _instancesRegistry[classType]) {
                 if (mykey == key) {
                     keys.append(mykey)
                 }
             }
 
-            for(index in 0..keys.size){
-                var key = keys[index]
+            for (index in 0..keys.size) {
+                let key = keys[index]
                 _instancesRegistry[classType].remove(key)
             }
         }
@@ -335,7 +343,7 @@ public class SimpleIoc{
         }
     }
 
-    public func reset(){
+    public func reset() {
         _interfaceToClassMap.clear()
         _instancesRegistry.clear()
         _constructorInfos.clear()
@@ -343,21 +351,21 @@ public class SimpleIoc{
     }
 
     // 用于获取工厂函数
-    public func getFactory(classType: TypeInfo):ConstructorInfo{
-        var constructor = if(_constructorInfos.contains(classType)){
+    public func getFactory(classType: TypeInfo): ConstructorInfo {
+        let constructor = if (_constructorInfos.contains(classType)) {
             _constructorInfos[classType]
-        }else {
+        } else {
             GetConstructorInfo(classType)
-        } 
+        }
         return constructor
     }
 
-    private static func getPreferredConstructorInfo(constructorInfos: ArrayList<ConstructorInfo>): ConstructorInfo{
+    private static func getPreferredConstructorInfo(constructorInfos: ArrayList<ConstructorInfo>): ConstructorInfo {
         var preferredConstructorInfo: ConstructorInfo = constructorInfos.toArray()[0]
-        var preferredConstructorInfoFlag = false
+        let preferredConstructorInfoFlag = false
 
         // 找出主构函数
-        for(constructorInfo in constructorInfos){
+        for (constructorInfo in constructorInfos) {
             if (constructorInfo.findAnnotation<Principal>().isSome()) {
                 preferredConstructorInfo = constructorInfo
                 return preferredConstructorInfo
@@ -365,7 +373,7 @@ public class SimpleIoc{
         }
 
         // 找不到就报错
-        if(!preferredConstructorInfoFlag){
+        if (!preferredConstructorInfoFlag) {
             throw Exception("Cannot register: Multiple constructors found but none marked with @Principal.")
         }
 
@@ -373,61 +381,60 @@ public class SimpleIoc{
     }
 
     // 用于获取构造函数信息
-    public func GetConstructorInfo(classType: TypeInfo): ConstructorInfo{
-
-        var resolveTo: TypeInfo
+    public func GetConstructorInfo(classType: TypeInfo): ConstructorInfo {
+        let resolveTo: TypeInfo
 
         if (_interfaceToClassMap.contains(classType)) {
             if (_interfaceToClassMap[classType].name != classType.name) {
                 resolveTo = classType
-            }else {
+            } else {
                 resolveTo = _interfaceToClassMap[classType]
             }
-        }else {
+        } else {
             resolveTo = classType
         }
 
-        var constructorInfos = ((resolveTo as ClassTypeInfo).getOrThrow()).constructors
+        let constructorInfos = ((resolveTo as ClassTypeInfo).getOrThrow()).constructors
 
         if (constructorInfos.size > 1) {
             return getPreferredConstructorInfo(ArrayList(constructorInfos))
         }
-        
-        if(constructorInfos.size == 0){
+
+        if (constructorInfos.size == 0) {
             throw Exception("Cannot register: No public constructor found")
         }
         return constructorInfos.toArray()[0]
     }
 
     // 用于调用doGetService，形成递归
-    public func getService(serviceType: TypeInfo): Object{
+    public func getService(serviceType: TypeInfo): Object {
         return doGetService(serviceType, _defaultKey)
     }
 
     // 用于绑定serviceType，factory，key
-    private func Doregister(classType: TypeInfo, factory: ConstructorInfo, key: String):Unit{
+    private func Doregister(classType: TypeInfo, factory: ConstructorInfo, key: String): Unit {
         if (_factories.contains(classType)) {
             if (_factories[classType].contains(key)) {
                 return
-            }else {
+            } else {
                 _factories[classType].put(key, factory)
             }
-        }else {
-            var factories = HashMap<String, ConstructorInfo>()
+        } else {
+            let factories = HashMap<String, ConstructorInfo>()
             factories.put(key, factory)
             _factories.put(classType, factories)
         }
     }
 
     // 用于获取递归过程中的实例
-    public func doGetService(serviceType: TypeInfo, key: String, cache!: Bool = true): Object{
+    public func doGetService(serviceType: TypeInfo, key: String, cache!: Bool = true): Object {
         var serviceKey = key
         if (key.isEmpty()) {
             serviceKey = _defaultKey
         }
 
         var instances = HashMap<String, Object>()
-        var instancesFlag: Bool = false 
+        var instancesFlag: Bool = false
 
         if (!_instancesRegistry.contains(serviceType)) {
             if (!_interfaceToClassMap.contains(serviceType)) {
@@ -439,7 +446,7 @@ public class SimpleIoc{
                 instancesFlag = true
                 _instancesRegistry.put(serviceType, instances)
             }
-        }else {
+        } else {
             instances = _instancesRegistry[serviceType]
             instancesFlag = true
         }
@@ -449,19 +456,19 @@ public class SimpleIoc{
         }
 
         var instance = Object()
-        
+
         if (_interfaceToClassMap.contains(serviceType)) {
-            var classType: TypeInfo = _interfaceToClassMap[serviceType]
-            
+            let classType: TypeInfo = _interfaceToClassMap[serviceType]
+
             if (_factories.contains(classType)) {
                 if (_factories[classType].contains(serviceKey)) {
                     let myfactory = _factories[classType][serviceKey]
                     instance = makeInstance(myfactory)
-                }else {
+                } else {
                     if (_factories[classType].contains(_defaultKey)) {
                         let myfactory = _factories[classType][_defaultKey]
                         instance = makeInstance(myfactory)
-                    }else {
+                    } else {
                         throw Exception("Type not found in cache without a key")
                     }
                 }
@@ -475,16 +482,16 @@ public class SimpleIoc{
     }
 
     // 用于获取一个实例，过程中会递归调用getService来获取参数的实例
-    private func makeInstance(myfactory: ConstructorInfo): Object{
+    private func makeInstance(myfactory: ConstructorInfo): Object {
         var instance = Object()
-        var parameterInfos = myfactory.parameters
-        var parameters: Array<Any> = Array<Any>(parameterInfos.size, repeat:Object())
+        let parameterInfos = myfactory.parameters
+        let parameters: Array<Any> = Array<Any>(parameterInfos.size, {_ => Object()})
 
         if (parameterInfos.size == 0) {
-            var _emptyArguments = Array<Any>()
+            let _emptyArguments = Array<Any>()
             instance = (myfactory.apply(_emptyArguments) as Object).getOrThrow()
-        }else {
-            for(parameterInfo in parameterInfos){
+        } else {
+            for (parameterInfo in parameterInfos) {
                 parameters[parameterInfo.index] = getService(parameterInfo.typeInfo)
             }
             instance = (myfactory.apply(parameters) as Object).getOrThrow()
@@ -494,24 +501,23 @@ public class SimpleIoc{
     }
 
     // 用于获取所有已创建的实例
-    public func getAllCreatedInstances(serviceType: TypeInfo): ArrayList<Object>{
-        if(_instancesRegistry.contains(serviceType)){
+    public func getAllCreatedInstances(serviceType: TypeInfo): ArrayList<Object> {
+        if (_instancesRegistry.contains(serviceType)) {
             (_instancesRegistry[serviceType].values as ArrayList<Object>).getOrThrow()
         }
-        
+
         return ArrayList<Object>()
     }
 
     // 用于获取指定类型 TService 的所有已创建实例
-    public func getAllCreatedInstances<TService>():ArrayList<TService>{
-
-        var serviceType = TypeInfo.of<TService>()
+    public func getAllCreatedInstances<TService>(): ArrayList<TService> {
+        let serviceType = TypeInfo.of<TService>()
         // 调用非泛型版本的 getAllCreatedInstances 方法
-        var tempArrayList: ArrayList<Object> = getAllCreatedInstances(serviceType)
+        let tempArrayList: ArrayList<Object> = getAllCreatedInstances(serviceType)
 
-        var myArrayList: ArrayList<TService> = ArrayList<TService>()
-        for(index in 0..tempArrayList.size){
-            var tempItem = (tempArrayList[index] as TService).getOrThrow()
+        let myArrayList: ArrayList<TService> = ArrayList<TService>()
+        for (index in 0..tempArrayList.size) {
+            let tempItem = (tempArrayList[index] as TService).getOrThrow()
             myArrayList.insert(index, tempItem)
         }
 
@@ -519,21 +525,22 @@ public class SimpleIoc{
     }
 
     // 用于获取指定服务类型的所有实例
-    public func getAllInstances(serviceType: TypeInfo): ArrayList<Object>{
+    public func getAllInstances(serviceType: TypeInfo): ArrayList<Object> {
         if (_factories.contains(serviceType)) {
             println("调用工厂方法")
-            for(key in _factories[serviceType].keys()){
+            for (key in _factories[serviceType].keys()) {
                 // 对每个工厂方法，调用 getInstance 方法来创建或获取实例
-                getInstance(serviceType,key)
+                getInstance(serviceType, key)
             }
-        }else if(_interfaceToClassMap.contains(serviceType) && serviceType.name != _interfaceToClassMap[serviceType].name){
+        } else if (_interfaceToClassMap.contains(serviceType) && serviceType.name != _interfaceToClassMap[serviceType].
+            name) {
             println("进入elseif")
-        // 如果serviceType是接口，就会执行下面语句
-            var classType = _interfaceToClassMap[serviceType]
+            // 如果serviceType是接口，就会执行下面语句
+            let classType = _interfaceToClassMap[serviceType]
             // 对每个工厂方法，调用 getInstance 方法来创建或获取实例
-            for(key in _factories[classType].keys()){
-                println("进入for： "+key)
-                getInstance(serviceType,key)
+            for (key in _factories[classType].keys()) {
+                println("进入for： " + key)
+                getInstance(serviceType, key)
             }
         }
 
@@ -541,19 +548,18 @@ public class SimpleIoc{
             // 如果包含，则返回该类型对应的所有实例（存储在字典的值中）
             return ArrayList(_instancesRegistry[serviceType].values())
         }
-        
+
         return ArrayList<Object>()
     }
 
     // 获取所有注册的 TService 类型的实例
-    public func getAllInstances<TService>(): ArrayList<TService>{
-
-        var tempArrayList: ArrayList<Object> = getAllInstances(TypeInfo.of<TService>())
-        var myArrayList: ArrayList<TService> = ArrayList<TService>()
+    public func getAllInstances<TService>(): ArrayList<TService> {
+        let tempArrayList: ArrayList<Object> = getAllInstances(TypeInfo.of<TService>())
+        let myArrayList: ArrayList<TService> = ArrayList<TService>()
 
         // 将返回的对象集合中的每个实例转换为 TService 类型。
-        for(index in 0..tempArrayList.size){
-            var tempItem = (tempArrayList[index] as TService).getOrThrow()
+        for (index in 0..tempArrayList.size) {
+            let tempItem = (tempArrayList[index] as TService).getOrThrow()
             myArrayList.append(tempItem)
         }
 
@@ -561,46 +567,46 @@ public class SimpleIoc{
     }
 
     // 获取指定类型的实例。如果之前没有创建过实例，会创建一个新实例并缓存。
-    public func getInstance(serviceType: TypeInfo): Object{
-        return doGetService(serviceType,_defaultKey)
+    public func getInstance(serviceType: TypeInfo): Object {
+        return doGetService(serviceType, _defaultKey)
     }
 
     // 获取指定类型的新实例，但不会缓存。每次调用都会返回一个新的实例。
-    public func getInstanceWithoutCaching(serviceType: TypeInfo): Object{
-        return doGetService(serviceType,_defaultKey,cache:false)
+    public func getInstanceWithoutCaching(serviceType: TypeInfo): Object {
+        return doGetService(serviceType, _defaultKey, cache: false)
     }
 
     // 根据指定的类型和键获取实例。如果该键对应的实例不存在，会创建一个新实例并缓存。
-    public func getInstance(serviceType: TypeInfo, key: String): Object{
-        return doGetService(serviceType,key)
+    public func getInstance(serviceType: TypeInfo, key: String): Object {
+        return doGetService(serviceType, key)
     }
 
     // 根据指定的类型和键获取新实例，但不会缓存。
-    public func getInstanceWithoutCaching(serviceType: TypeInfo, key: String): Object{
-        return doGetService(serviceType,key,cache:false)
+    public func getInstanceWithoutCaching(serviceType: TypeInfo, key: String): Object {
+        return doGetService(serviceType, key, cache: false)
     }
 
     // 获取指定泛型类型的实例。如果之前没有创建过实例，会创建一个新实例并缓存。
-    public func getInstance<TService>(): TService{
-        let instance = doGetService(TypeInfo.of<TService>(),_defaultKey)
+    public func getInstance<TService>(): TService {
+        let instance = doGetService(TypeInfo.of<TService>(), _defaultKey)
         return (instance as TService).getOrThrow()
     }
 
     // 获取指定泛型类型的新实例，但不会缓存。
-    public func getInstanceWithoutCaching<TService>(): TService{
-        let instance = doGetService(TypeInfo.of<TService>(),_defaultKey,cache:false)
+    public func getInstanceWithoutCaching<TService>(): TService {
+        let instance = doGetService(TypeInfo.of<TService>(), _defaultKey, cache: false)
         return (instance as TService).getOrThrow()
     }
 
     // 根据指定的泛型类型和键获取实例。如果该键对应的实例不存在，会创建一个新实例并缓存。
-    public func getInstance<TService>(key: String): TService{
-        let instance = doGetService(TypeInfo.of<TService>(),key)
+    public func getInstance<TService>(key: String): TService {
+        let instance = doGetService(TypeInfo.of<TService>(), key)
         return (instance as TService).getOrThrow()
     }
 
     // 根据指定的泛型类型和键获取新实例，但不会缓存。
-    public func getInstanceWithoutCaching<TService>(key: String): TService{
-        let instance = doGetService(TypeInfo.of<TService>(),key,cache:false)
+    public func getInstanceWithoutCaching<TService>(key: String): TService {
+        let instance = doGetService(TypeInfo.of<TService>(), key, cache: false)
         return (instance as TService).getOrThrow()
     }
 }
