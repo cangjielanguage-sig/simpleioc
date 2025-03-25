@@ -485,7 +485,7 @@ public class SimpleIoc {
     private func makeInstance(myfactory: ConstructorInfo): Object {
         var instance = Object()
         let parameterInfos = myfactory.parameters
-        let parameters: Array<Any> = Array<Any>(parameterInfos.size, {_ => Object()})
+        let parameters: Array<Any> = Array<Any>(parameterInfos.size, repeat: Object())
 
         if (parameterInfos.size == 0) {
             let _emptyArguments = Array<Any>()
@@ -532,8 +532,8 @@ public class SimpleIoc {
                 // 对每个工厂方法，调用 getInstance 方法来创建或获取实例
                 getInstance(serviceType, key)
             }
-        } else if (_interfaceToClassMap.contains(serviceType) && serviceType.name != _interfaceToClassMap[serviceType].
-            name) {
+        } else if (_interfaceToClassMap.contains(serviceType) && serviceType.name != _interfaceToClassMap[serviceType]
+            .name) {
             println("进入elseif")
             // 如果serviceType是接口，就会执行下面语句
             let classType = _interfaceToClassMap[serviceType]
