@@ -1,7 +1,7 @@
 package simpleioc.test
 
 import std.random.*
-import std.convert.*
+import std.format.*
 import simpleioc.*
 
 public interface ITestClass{}
@@ -15,7 +15,7 @@ public class TestBaseClass{
 
 public class TestClass1 <: ITestClass{
     static var instancesCountNum:Int64 = 0
-    public var identifier = { random:Random =>"${random.nextBits(32).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(48).format("x")}" }(Random())
+    public var identifier = { random:Random =>"${random.next(32).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(48).format("x")}" }(Random())
 
     public TestClass1(){
         instancesCountNum++
