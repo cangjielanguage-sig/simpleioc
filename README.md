@@ -1,20 +1,30 @@
 <div align="center">
 <img alt="" src="doc/readme_image/SimpleIoc.png" width="20%" />
-<h1>SimpleIoc</h1>
+<h1> SimpleIoc </h1>
 </div>
 
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/release-v1.1.0-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v0.56.4-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/release-v1.0.0-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v1.0.0-brightgreen" style="display: inline-block;" />
 </p>
 
 ## <img alt="" src="doc/readme_image/readme-icon-introduction.png" style="display: inline-block;" width=3%/> 1 介绍
+
+simpleioc是一款基于反射的依赖注入容器。IOC容器允许注册类型和创建实例，而不必直接在代码中创建对象实例，这有助于降低代码间的耦合度，提高代码的模块化和可测试性。
 
 ### 1.1 项目特性
 
 1. simpleioc是一款基于反射的依赖注入容器。IOC容器允许注册类型和创建实例，而不必直接在代码中创建对象实例，这有助于降低代码间的耦合度，提高代码的模块化和可测试性。
 2. 本项目迁移自[mvvmlight](https://github.com/lbugnion/mvvmlight)
+
+### 1.2 分支说明
+
+* `main` 分支适配仓颉v1.0.0。
+* `1.0.0` 分支适配仓颉v1.0.0。
+* `0.56.4` 分支适配仓颉v0.56.4。此分支不再维护。
+* `0.53.18` 分支适配仓颉v0.53.18。
+* `0.53.13` 分支适配仓颉v0.53.13。
 
 ## <img alt="" src="doc/readme_image/readme-icon-framework.png" style="display: inline-block;" width=3%/> 2 架构
 
@@ -79,6 +89,7 @@
 ### 3.1 编译构建（Win/Linux/Mac）
 
 ```shell
+cjpm update
 cjpm build
 ```
 
@@ -86,22 +97,22 @@ cjpm build
 #### 3.2.0 示例用到的类
 
 ```cangjie
-public interface ITestClass{}
-```
+import std.random.*
+import std.convert.*
+import simpleioc.*
 
-```cangjie
+public interface ITestClass{}
+
 public class TestBaseClass{
     public TestBaseClass(){}
     public func remove(){
         SimpleIoc.default.unregister(this)
     }
 }
-```
 
-```cangjie
 public class TestClass1 <: ITestClass{
     static var instancesCountNum:Int64 = 0
-    public var identifier = { random:Random =>"${random.next(32).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(48).format("x")}" }(Random())
+    public var identifier = { random:Random =>"${random.nextBits(32).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(48).format("x")}" }(Random())
 
     public TestClass1(){
         instancesCountNum++
@@ -114,9 +125,6 @@ public class TestClass1 <: ITestClass{
     }
 }
 
-```
-
-```cangjie
 public class TestClass5{
     public var _myProperty : ITestClass
     public var isMyPropertyNull = true
@@ -137,124 +145,152 @@ public class TestClass5{
 #### 3.2.1 接口与类同时注册，获取接口类型的实例
 
 ```cangjie
+import simpleioc.*
+
 main() {
-		SimpleIoc.default.registerDerived<ITestClass, TestClass1>()
-        var instance = SimpleIoc.default.getInstance<ITestClass>()
+    SimpleIoc.default.registerDerived<ITestClass, TestClass1>()
+    var instance = SimpleIoc.default.getInstance<ITestClass>()
 }
 ```
 #### 3.2.2 指定构造函数，接口与类同时注册，获取接口类型的实例
 
 ```cangjie
+import simpleioc.*
+
 main() {
-		var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
-        var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
-        SimpleIoc.default.registerDerived<ITestClass, TestClass1>(constructorInfo)
-        var instance = SimpleIoc.default.getInstance<ITestClass>()
+    var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
+    var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
+    SimpleIoc.default.registerDerived<ITestClass, TestClass1>(constructorInfo)
+    var instance = SimpleIoc.default.getInstance<ITestClass>()
  }
 ```
 #### 3.2.3 指定构造函数和键值，接口与类同时注册，获取接口类型的实例
 
 ```cangjie
+import simpleioc.*
+
 main() {
-		let key1: String = "key1"
-        var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
-        var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
-        SimpleIoc.default.registerDerived<ITestClass, TestClass1>(constructorInfo, key1)
-        var instance = SimpleIoc.default.getInstance<ITestClass>(key1)
+    let key1: String = "key1"
+    var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
+    var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
+    SimpleIoc.default.registerDerived<ITestClass, TestClass1>(constructorInfo, key1)
+    var instance = SimpleIoc.default.getInstance<ITestClass>(key1)
 }
 ```
 #### 3.2.4 类单独注册，获取类类型的实例
 
 ```cangjie
+import simpleioc.*
+
 main() {
-		SimpleIoc.default.register<TestClass1>()
-        SimpleIoc.default.getInstance<TestClass1>()
+    SimpleIoc.default.register<TestClass1>()
+    SimpleIoc.default.getInstance<TestClass1>()
 }
 ```
 #### 3.2.5 指定构造函数，类单独注册，获取类类型的实例
 
 ```cangjie
+import simpleioc.*
+
 main() {
-		var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
-        var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
-        SimpleIoc.default.register<TestClass1>(constructorInfo)
-        SimpleIoc.default.getInstance<TestClass1>()
+    var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
+    var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
+    SimpleIoc.default.register<TestClass1>(constructorInfo)
+    SimpleIoc.default.getInstance<TestClass1>()
 }
 ```
 #### 3.2.6 指定构造函数和键值，类单独注册，获取类类型的实例
 ```cangjie
+import simpleioc.*
+
 main(){
-		let key1: String = "key1"
-        var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
-        var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
-        SimpleIoc.default.register<TestClass1>(constructorInfo, key1)
-        var instance = SimpleIoc.default.getInstance<TestClass1>(key1)
+    let key1: String = "key1"
+    var classType: ClassTypeInfo = (TypeInfo.of<TestClass1>() as ClassTypeInfo).getOrThrow()
+    var constructorInfo: ConstructorInfo = classType.constructors.toArray()[0]
+    SimpleIoc.default.register<TestClass1>(constructorInfo, key1)
+    var instance = SimpleIoc.default.getInstance<TestClass1>(key1)
 }
 ```
 
 #### 3.2.7 实际情况一般用法：自动依赖注入
 ```cangjie
+import simpleioc.*
+
 main() {
-		SimpleIoc.default.registerDerived<ITestClass,TestClass1>()
-        SimpleIoc.default.register<TestClass5>()
-        var instance2 = SimpleIoc.default.getInstance<TestClass5>()
+    SimpleIoc.default.registerDerived<ITestClass,TestClass1>()
+    SimpleIoc.default.register<TestClass5>()
+    var instance2 = SimpleIoc.default.getInstance<TestClass5>()
 }
 ```
 
 #### 3.2.8 注销特定类型
 ```cangjie
+import simpleioc.*
+
 main() {
-	    SimpleIoc.default.register<TestClass1>()
-        SimpleIoc.default.unregister<TestClass1>()
+    SimpleIoc.default.register<TestClass1>()
+    SimpleIoc.default.unregister<TestClass1>()
 }
 ```
 
 #### 3.2.9 注销指定键值的特定类型
 ```cangjie
+import simpleioc.*
+
 main() {
-		SimpleIoc.default.register<TestClass1>(key1)
-        SimpleIoc.default.unregister<TestClass1>(key1);
+    SimpleIoc.default.register<TestClass1>(key1)
+    SimpleIoc.default.unregister<TestClass1>(key1);
 }
 ```
 
 #### 3.2.10 注销特定接口
 ```cangjie
+import simpleioc.*
+
 main() {
-		SimpleIoc.default).registerDerived<ITestClass, TestClass1>()
-        SimpleIoc.default.unregister<ITestClass>();
+    SimpleIoc.default.registerDerived<ITestClass, TestClass1>()
+    SimpleIoc.default.unregister<ITestClass>();
 }
 ```
 
 #### 3.2.11 注销指定实例
 ```cangjie
+import simpleioc.*
+
 main() {
-		SimpleIoc.default.register<TestClass1>()
-        var instance1 = SimpleIoc.default.getInstance<TestClass1>();
-        SimpleIoc.default.unregister(instance1);
+    SimpleIoc.default.register<TestClass1>()
+    var instance1 = SimpleIoc.default.getInstance<TestClass1>();
+    SimpleIoc.default.unregister(instance1);
 }
 ```
 
 #### 3.2.12 获取所有注册的 TService 类型的实例
 ```cangjie
+import simpleioc.*
+
 main() {
-		SimpleIoc.default.register<TestClass1>(true)
-        var instances = SimpleIoc.default.getAllInstances<TestClass1>()
+    SimpleIoc.default.register<TestClass1>(true)
+    var instances = SimpleIoc.default.getAllInstances<TestClass1>()
 }
 ```
 
 #### 3.2.13 判断特定类型是否注册以及判断实例是否创建
 ```cangjie
+import simpleioc.*
+
 main() {
-        SimpleIoc.default.register<TestBaseClass>(true)
-        SimpleIoc.default.isRegistered<TestBaseClass>()
-        SimpleIoc.default.containsCreated<TestBaseClass>()
+    SimpleIoc.default.register<TestBaseClass>(true)
+    SimpleIoc.default.isRegistered<TestBaseClass>()
+    SimpleIoc.default.containsCreated<TestBaseClass>()
 }
 ```
 
 #### 3.2.14 重置IOC容器
 ```cangjie
+import simpleioc.*
+
 main(){
-		SimpleIoc.default.reset()
+    SimpleIoc.default.reset()
 }
 ```
 
@@ -266,6 +302,6 @@ main(){
 
 本项目基于 MIT License，欢迎给我们提交PR，欢迎参与任何形式的贡献。
 
-本项目committer：[@leaveWhite088](https://gitcode.com/leaveWhite9088)
+本项目committer：[@leaveWhite9088](https://gitcode.com/leaveWhite9088)
 
 This project is supervised by [@zhangyin-gitcode](https://gitcode.com/zhangyin_gitcode).

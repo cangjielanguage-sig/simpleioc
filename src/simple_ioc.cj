@@ -3,7 +3,7 @@ package simpleioc
 import std.collection.*
 import std.reflect.*
 import std.random.*
-import std.format.*
+import std.convert .*
 
 // 要设置为主构函数，就加上注解：@Principal
 @Annotation
@@ -26,7 +26,7 @@ public class SimpleIoc {
 
     // 初始化为一个随机生成的GUID字符串。用于默认情况下的键值。
     private let _defaultKey = {
-        random: Random => "${random.next(32).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(16).format("x")}-${random.next(48).format("x")}"
+        random: Random => "${random.nextBits(32).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(16).format("x")}-${random.nextBits(48).format("x")}"
     }(Random())
 
     // 一个静态的私有 SimpleIoc 类型的字段，用于存储 SimpleIoc 类的默认实例。
@@ -105,8 +105,8 @@ public class SimpleIoc {
                 throw Exception("Wrong TInterface/TClass")
             }
         } else {
-            _interfaceToClassMap.put(interfaceType, classType)
-            _constructorInfos.put(classType, GetConstructorInfo(classType))
+            _interfaceToClassMap.add(interfaceType, classType)
+            _constructorInfos.add(classType, GetConstructorInfo(classType))
         }
 
         let factory = getFactory(classType)
@@ -139,7 +139,7 @@ public class SimpleIoc {
                 throw Exception("Wrong TInterface/TClass")
             }
         } else {
-            _interfaceToClassMap.put(interfaceType, classType)
+            _interfaceToClassMap.add(interfaceType, classType)
         }
 
         Doregister(classType, factory, _defaultKey)
@@ -172,7 +172,7 @@ public class SimpleIoc {
                 throw Exception("Wrong TInterface/TClass")
             }
         } else {
-            _interfaceToClassMap.put(interfaceType, classType)
+            _interfaceToClassMap.add(interfaceType, classType)
         }
 
         Doregister(classType, factory, key)
@@ -202,10 +202,10 @@ public class SimpleIoc {
         }
 
         if (!_interfaceToClassMap.contains(classType)) {
-            _interfaceToClassMap.put(classType, classType)
+            _interfaceToClassMap.add(classType, classType)
         }
 
-        _constructorInfos.put(classType, GetConstructorInfo(classType))
+        _constructorInfos.add(classType, GetConstructorInfo(classType))
 
         let factory = getFactory(classType)
         Doregister(classType, factory, _defaultKey)
@@ -232,7 +232,7 @@ public class SimpleIoc {
         }
 
         if (!_interfaceToClassMap.contains(classType)) {
-            _interfaceToClassMap.put(classType, classType)
+            _interfaceToClassMap.add(classType, classType)
         }
 
         Doregister(classType, factory, _defaultKey)
@@ -259,7 +259,7 @@ public class SimpleIoc {
         }
 
         if (!_interfaceToClassMap.contains(classType)) {
-            _interfaceToClassMap.put(classType, classType)
+            _interfaceToClassMap.add(classType, classType)
         }
 
         Doregister(classType, factory, key)
@@ -307,7 +307,7 @@ public class SimpleIoc {
 
             for ((key, value) in _instancesRegistry[classType]) {
                 if (refEq(value, (instance as Object).getOrThrow())) {
-                    keys.append(key)
+                    keys.add(key)
                 }
             }
 
@@ -326,7 +326,7 @@ public class SimpleIoc {
             let keys: ArrayList<String> = ArrayList<String>()
             for ((mykey, value) in _instancesRegistry[classType]) {
                 if (mykey == key) {
-                    keys.append(mykey)
+                    keys.add(mykey)
                 }
             }
 
@@ -417,12 +417,12 @@ public class SimpleIoc {
             if (_factories[classType].contains(key)) {
                 return
             } else {
-                _factories[classType].put(key, factory)
+                _factories[classType].add(key, factory)
             }
         } else {
             let factories = HashMap<String, ConstructorInfo>()
-            factories.put(key, factory)
-            _factories.put(classType, factories)
+            factories.add(key, factory)
+            _factories.add(classType, factories)
         }
     }
 
@@ -444,7 +444,7 @@ public class SimpleIoc {
             if (cache) {
                 instances = HashMap<String, Object>()
                 instancesFlag = true
-                _instancesRegistry.put(serviceType, instances)
+                _instancesRegistry.add(serviceType, instances)
             }
         } else {
             instances = _instancesRegistry[serviceType]
@@ -476,7 +476,7 @@ public class SimpleIoc {
         }
 
         if (instancesFlag && cache) {
-            _instancesRegistry[serviceType].put(serviceKey, instance)
+            _instancesRegistry[serviceType].add(serviceKey, instance)
         }
         return instance
     }
@@ -518,7 +518,7 @@ public class SimpleIoc {
         let myArrayList: ArrayList<TService> = ArrayList<TService>()
         for (index in 0..tempArrayList.size) {
             let tempItem = (tempArrayList[index] as TService).getOrThrow()
-            myArrayList.insert(index, tempItem)
+            myArrayList.add(tempItem, at: index)
         }
 
         return myArrayList
@@ -560,7 +560,7 @@ public class SimpleIoc {
         // 将返回的对象集合中的每个实例转换为 TService 类型。
         for (index in 0..tempArrayList.size) {
             let tempItem = (tempArrayList[index] as TService).getOrThrow()
-            myArrayList.append(tempItem)
+            myArrayList.add(tempItem)
         }
 
         return myArrayList
